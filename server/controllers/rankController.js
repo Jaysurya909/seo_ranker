@@ -25,7 +25,7 @@ export const addKeyword = async (req,res) => {
         }
 
         //Create tracking entry
-        const tracking = await keywordTracking.create({
+        const tracking = await KeywordTracking.create({
             userId:req.userId,
             keyword: keyword.toLowerCase().trim(),
             url: url.startsWith("http") ? url : `https://${url}`,
@@ -44,25 +44,77 @@ export const addKeyword = async (req,res) => {
 
 //Get all tracked keyword for user
 export const getKeywords = async (req,res)=>{
-
+    try {
+        const keywords = await KeywordTracking.find({userId:req.userId}).sort({createdAt: -1}).select("-rankHistory");
+        res.json({success: true,keywords})
+    } catch (error) {   
+        console.error("Get keyword error:",error.message);
+        res.status(500).json({success: false,message:"Server error"})
+    }
 }
 
 //Get single keyword with full history
 export const getKeyword = async(req,res)=>{
-
+    try {
+        const tracking = await KeywordTracking.findOne({_id: req.params.id, userId: req.userId});
+        if(!tracking){
+            return res.status(400).json({success:false,message:"Keyword tracking not found"});
+        }
+        res.json({success:true,tracking});
+    } catch (error) {
+        console.error("Get keyword error:",error.message);
+        res.status(500).json({success: false,message:"Server error"})
+    }
 }
 
 //Manually refresh a keyword ranking    
 export const refreshKeyword = async(req,res)=>{
-    
+    try {
+        const tracking = await KeywordTracking.findOne({_id: req.params.id, userId: req.userId});
+        if(!tracking){
+            return res.status(400).json({success:false,message:"Keyword tracking not found"});
+        }
+        tracking.status = "checking";
+        await tracking.save();
+        res.json({success:true,message:"Rank check started"});
+        keywordTracking(tracking);
+    } catch (error) {
+        console.error("Refresh keyword error:",error.message);
+        res.status(500).json({success: false,message:"Server error"})
+    }
 }
 
 //Delete keyword tracking
 export const deleteKeyword = async(req,res)=>{
-    
+    try {
+        const tracking = await KeywordTracking.findByIdAndDelete({_id: req.params.id, userId: req.userId});
+        if(!tracking){
+            return res.status(400).json({success:false,message:"Keyword tracking not found"});
+        }
+        
+        res.json({success:true,message:"keword tracking deleted"});
+        
+    } catch (error) {
+        console.error("Delete keyword error:",error.message);
+        res.status(500).json({success: false,message:"Server error"})
+    }
 }   
 
 //Toggle tracking active/inactive
 export const toggleTracking = async(req,res)=>{
-    
+    try {
+        const tracking = await KeywordTracking.findOne({_id: req.params.id, userId: req.userId});
+        if(!tracking){
+            return res.status(400).json({success:false,message:"Keyword tracking not found"});
+        }
+        
+        tracking.active = !tracking.active;
+        await tracking.save();
+
+        res.json({success:true,tracking});
+        
+    } catch (error) {
+        console.error("Toggle keyword error:",error.message);
+        res.status(500).json({success: false,message:"Server error"})
+    }
 }
