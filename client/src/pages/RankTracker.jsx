@@ -1,8 +1,12 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Target, Plus, RefreshCw, Trash2, TrendingUp, TrendingDown, Minus, ExternalLink, Clock, Loader2, X, Search, Globe, AlertCircle, Eye, EyeOff, Filter, ArrowUpDown } from "lucide-react";
-import { dummyRankings } from "../assets/assets";
+import { useApp } from "../context/AppContext";
+
+
 export default function RankTracker() {
+    const {api} = useApp()
+
     const [keywords, setKeywords] = useState([]);
     const [loading, setLoading] = useState(true);
     const [showAddModal, setShowAddModal] = useState(false);
@@ -15,37 +19,107 @@ export default function RankTracker() {
     const [searchQuery, setSearchQuery] = useState("");
     const [statusFilter, setStatusFilter] = useState("all");
     const [sortBy, setSortBy] = useState("newest");
+
     const fetchKeywords = async () => {
-        setTimeout(() => {
-            setKeywords(dummyRankings);
-            setLoading(false);
-        }, 1000);
+        try {
+            const res = await api.get('/api/rank/list')
+            if(res.data.success){
+                setKeywords(res.data.keywords)
+            }
+        } catch (error) {
+            console.error("Failed to fetch keywords:",error);
+        }
+        setLoading(false)
     };
+
     const handleAdd = async (e) => {
         e.preventDefault();
-        setAdding(true);
-        setTimeout(() => {
-            setShowAddModal(false);
-            setAdding(false);
-        }, 1000);
+        if(!newKeyword.trim() || !newUrl.trim()) return;
+
+        setAdding(true)
+        setAddError("");
+        try {
+            const res = await api.post('/api/rank/add',{
+                keyword: newKeyword.trim(),
+                url: newUrl.trim(),
+            });
+            if(res.data.success){
+                setKeywords((prev)=>[res.data.tracking,...prev])
+                setNewKeyword("")
+                setNewUrl("")
+                setShowAddModal(false)
+
+                //Poll for completeion
+                const id = res.data.tracking._id;
+                const pollInterval = setInterval(async ()=>{
+                    try {
+                        const check = await api.get(`/api/rank/${id}`);
+                        if(check.data.tracking.status !== "checking"){
+                            clearInterval(pollInterval)
+                            setKeywords((prev)=> prev.map((k)=>(k._id === id ? check.data.tracking : k)))
+                        }
+                    } catch (error) {
+                        console.error(error);
+                    }
+                },3000)
+            }
+        } catch (error) {
+            setAddError(error.response?.data?.message || "Failed to add a keyword")
+        }
+
+        setAdding(false);
     };
+
     const handleRefresh = async (id) => {
         setRefreshing(id);
-        setTimeout(() => {
-            setRefreshing(null);
-        }, 1000);
+        try {
+            await api.post(`/api/rank/${id}/refresh`)
+            //Update status to checking
+            setKeywords((prev)=> prev.map((k)=>(k._id === id ? {...k,status:"checking"} : k)));
+
+            //Poll for completion
+            const pollInterval = setInterval(async ()=>{
+                    try {
+                        const check = await api.get(`/api/rank/${id}`);
+                        if(check.data.tracking.status !== "checking"){
+                            clearInterval(pollInterval)
+                            setKeywords((prev)=> prev.map((k)=>(k._id === id ? check.data.tracking : k)))
+                            setRefreshing(null)
+                        }
+                    } catch (error) {
+                        console.error("Refresh failed:",error);
+                        setRefreshing(null)
+                    }
+                },3000)
+
+        } catch (error) {
+            console.error("Refresh failed:",error);
+        }
     };
+
     const handleDelete = async (id) => {
-        if (!confirm("Delete this keyword tracking?"))
+        if (!confirm("Delete this keyword tracking?")){
             return;
+        }
         setDeleting(id);
-        setTimeout(() => {
-            setDeleting(null);
-        }, 1000);
+        try {
+            await api.delete(`/api/rank/${id}`)
+            setKeywords((prev)=>prev.filter((k)=> k._id !== id))
+        } catch (error) {
+            console.error("Delete failed:",error)
+        }
+        setDeleting(null)
     };
+
     const handleToggle = async (id) => {
-        console.log(id);
+        try {
+            const res = await api.put(`/api/rank/${id}/toggle`)
+            setKeywords((prev)=>prev.map((k)=> (k._id === id ? {...k,active: res.data.tracking.active}:k)))
+        } catch (error) {
+            console.error("Toggle failed:",error)
+        }
     };
+
     const getPositionBadge = (pos) => {
         if (pos === null)
             return { text: "Not Ranked", class: "text-muted-foreground bg-muted/50" };

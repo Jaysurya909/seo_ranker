@@ -1,4 +1,4 @@
-import { rankTracker } from "./rankTrackerService";
+import { rankTracker } from "./rankTrackerService.js";
 
 
 export async function keywordTracking(tracking) {
@@ -23,6 +23,7 @@ export async function keywordTracking(tracking) {
             tracking.competitors = result.data.competitors;
             tracking.lastChecked = new Date();
             tracking.status = "completed";
+            tracking.markModified('competitors');
 
             // Update status
             tracking.positionChange = prev && result.data.position ? prev - result.data.position : 0;
@@ -42,6 +43,7 @@ export async function keywordTracking(tracking) {
             const idx = tracking.rankHistory.findIndex((h)=>h.date.toDateString()===today.toDateString());
             if(idx>=0) tracking.rankHistory[idx] = historyEntry;
             else tracking.rankHistory.push(historyEntry)
+            tracking.markModified('rankHistory');
 
         }else{
             tracking.status = "failed";

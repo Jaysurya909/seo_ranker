@@ -1,5 +1,5 @@
-import KeywordTracking from "../models/keywordTracking";
-import { keywordTracking } from "../services/keywordTrackingService";
+import KeywordTracking from "../models/keywordTracking.js";
+import { keywordTracking } from "../services/keywordTrackingService.js";
 
 //Add a keyword to track
 export const addKeyword = async (req,res) => {
