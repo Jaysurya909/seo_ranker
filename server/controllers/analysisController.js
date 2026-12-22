@@ -1,4 +1,5 @@
 import Analysis from "../models/Analysis.js";
+import { analyzeSeoData } from "../services/geminiService.js";
 import { scrapeUrl } from "../services/scraperService.js";
 
 // Analyze a URL
@@ -36,7 +37,30 @@ export const analyzeUrl = async(req,res) => {
                 return;
             }
 
+            //Step 2: Analyze with Gemini AI
+            const aiResult = await analyzeSeoData(scrapeResult.data)
 
+            if(!aiResult.success){
+                analysis.status = "failed";
+                await analysis.save()
+                return;
+            }
+
+            // Step 3: Save results
+            analysis.overallScore = aiResult.data.overallScore || 0;
+            analysis.categories = aiResult.data.categories || {};
+            analysis.metaData = scrapeResult.data.metaData || {};
+            analysis.headings = scrapeResult.data.headings || {};
+            analysis.links = scrapeResult.data.links || {};
+            analysis.images = scrapeResult.data.images || {};
+            analysis.keywords = aiResult.data.keywords || [];
+            analysis.issues = aiResult.data.issues || [];
+            analysis.loadTime = scrapeResult.data.loadTime || 0;
+            analysis.pageSize = scrapeResult.data.pageSize || 0;
+            analysis.wordCount = scrapeResult.data.wordCount || 0;
+            analysis.status = "completed";
+
+            await analysis.save()
 
         } catch (bgError) {
             console.error("Background analysis error:",bgError.message);
@@ -58,7 +82,7 @@ export const analyzeUrl = async(req,res) => {
 
 //Get analysis by ID
 export const getAnalysis = async(req,res) => {
-
+    
 }
 
 //Get all analysis for user
