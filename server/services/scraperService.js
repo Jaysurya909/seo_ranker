@@ -101,7 +101,7 @@ export async function scrapeUrl(url) {
 
         return{
             success:true,
-            data: {...scrapedData,loadTime,statusCode,url};
+            data: {...scrapedData,loadTime,statusCode,url},
         }
 
 
