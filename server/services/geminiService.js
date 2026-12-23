@@ -110,7 +110,7 @@ export async function analyzeSeoData(scrapedData) {
         Extract top 10 keywords by frequency from the page content.`;
 
         const response = await ai.models.generateContent({
-            model: 'gemini-3.8-flash',
+            model: "gemini-3.5-flash-lite",
             contents: [{role:"user",parts: [{text: prompt}]}],
             config: {
                 responseMimeType: "application/json",

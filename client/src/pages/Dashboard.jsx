@@ -2,25 +2,34 @@ import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { SearchIcon, ArrowRightIcon, BarChart3Icon, GlobeIcon, TrendingUpIcon } from "lucide-react";
 import AnalysesCard from "../components/AnalysesCard";
-import { dummyAnalysisData } from "../assets/assets";
+import { useApp } from "../context/AppContext";
+
 export default function Dashboard() {
-    const user = { name: "John Doe", plan: "free", analysisCount: 2 };
+    const {user,api} = useApp()
     const navigate = useNavigate();
     const [url, setUrl] = useState("");
     const [analyses, setAnalyses] = useState([]);
     const [loading, setLoading] = useState(true);
+
     const fetchRecent = async () => {
-        setTimeout(() => {
-            setAnalyses(dummyAnalysisData);
-            setLoading(false);
-        }, 1000);
+        try {
+            const res = await api.get("/api/analysis/list?limit=6")
+            if(res.data.success){
+                setAnalyses(res.data.analyses)
+            }
+        } catch (err) {
+            console.error("Failed to fetch analysis:",err)
+        }
+        setLoading(false)
     };
+
     const handleAnalyze = (e) => {
         e.preventDefault();
         if (url.trim()) {
             navigate(`/analyze?url=${encodeURIComponent(url)}`);
         }
     };
+
     const completedAnalyses = analyses.filter((a) => a.status === "completed");
     const avgScore = completedAnalyses.length ? Math.round(completedAnalyses.reduce((sum, a) => sum + a.overallScore, 0) / completedAnalyses.length) : 0;
     // const totalIssues = completedAnalyses.length;
@@ -31,9 +40,11 @@ export default function Dashboard() {
             return "score-medium";
         return "score-poor";
     };
+
     useEffect(() => {
         (async () => await fetchRecent())();
     }, []);
+
     return (<div className="min-h-screen pt-16 md:pt-24 bg-background">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
                 {/* Header */}
