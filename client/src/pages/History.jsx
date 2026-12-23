@@ -3,7 +3,9 @@ import { Link } from "react-router-dom";
 import { Clock, Trash2, ExternalLink, Search, AlertCircle, Loader2, Filter, ArrowUpDown } from "lucide-react";
 import ScoreGauge from "../components/ScoreGauge";
 import { dummyAnalysisData } from "../assets/assets";
+import { useApp } from "../context/AppContext";
 export default function History() {
+    const {api} = useApp();
     const [analyses, setAnalyses] = useState([]);
     const [loading, setLoading] = useState(true);
     const [page, setPage] = useState(1);
@@ -12,21 +14,33 @@ export default function History() {
     const [searchQuery, setSearchQuery] = useState("");
     const [statusFilter, setStatusFilter] = useState("all");
     const [sortBy, setSortBy] = useState("newest");
+
     const fetchAnalyses = async () => {
         setLoading(true);
-        setTimeout(() => {
-            setAnalyses(dummyAnalysisData);
-            setTotalPages(1);
-            setLoading(false);
-        }, 1000);
+        try {
+            const res = await api.get(`/api/analysis/list?page=${page}&limit=12`);
+            if(res.data.success){
+                setAnalyses(res.data.analyses)
+                setTotalPages(res.data.pagination.pages)
+            }
+        } catch (error) {
+            console.error("Failed to fetch:",err)
+        }
+        setLoading(false)
     };
+
     const handleDelete = async (id) => {
         if (!confirm("Delete this analysis?"))
             return;
         setDeleting(id);
-        setTimeout(() => {
-            setDeleting(null);
-        }, 1000);
+
+        try {
+            await api.delete(`/api/analysis/${id}`);
+            setAnalyses((prev)=>prev.filter((a)=>a._id !== id))
+        } catch (err) {
+            console.error("Failed to delete:",err)
+        }
+        setDeleting(null)
     };
     const getScoreClass = (s) => {
         if (s >= 80)

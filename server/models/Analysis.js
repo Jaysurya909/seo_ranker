@@ -58,9 +58,9 @@ const analysisSchema = new mongoose.Schema({
         }
     ],
     issues: [issueSchema],
-    loadTime:{type:Numbe,default:0},
-    pageSize:{type:Numbe,default:0},
-    wordCount:{type:Numbe,default:0},
+    loadTime:{type:Number,default:0},
+    pageSize:{type:Number,default:0},
+    wordCount:{type:Number,default:0},
     status:{ type:String,enum:["pending","processing","completed","failed"],default:"pending"},
 },{timestamps:true})
 

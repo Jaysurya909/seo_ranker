@@ -110,7 +110,7 @@ export async function analyzeSeoData(scrapedData) {
         Extract top 10 keywords by frequency from the page content.`;
 
         const response = await ai.models.generateContent({
-            model: 'gemma-4-31b-it',
+            model: 'gemini-3.8-flash',
             contents: [{role:"user",parts: [{text: prompt}]}],
             config: {
                 responseMimeType: "application/json",
@@ -123,7 +123,7 @@ export async function analyzeSeoData(scrapedData) {
         return {success: true,data: analysis}
 
     } catch (error) {
-        console.error("Gemini analysis error:",error.message);
+        console.error("Gemini analysis error:", error.message, error.status || '', error.errorDetails || '');
         return {success: false,error: error.message};
     }
 }
